@@ -33,6 +33,9 @@ if TYPE_CHECKING:
 
 
 class _scope_property:
+    def __init__(self, *, deprecated: bool = False) -> None:
+        self._deprecated = deprecated
+
     def __set_name__(self, owner: type[Scopes], name: str) -> None:
         self._name = name
 
@@ -60,6 +63,10 @@ class _scope_property:
     @property
     def value(self) -> str:
         return str(self)
+
+    @property
+    def deprecated(self) -> bool:
+        return self._deprecated
 
     def __hash__(self) -> int:
         return hash(self._name)
@@ -90,7 +97,7 @@ class Scopes(metaclass=_ScopeMeta):
 
     - Or Constructing the class without passing anything and giving each required scope a bool when needed.
 
-    - There is also a classmethod :meth:`.all` which selects all scopes for you.
+    - There is also a classmethod :meth:`.all` which selects all scopes for you, except deprecated scopes.
 
 
 
@@ -114,6 +121,8 @@ class Scopes(metaclass=_ScopeMeta):
         Equivalent to the ``channel:manage:broadcast`` scope on Twitch.
     channel_read_charity
         Equivalent to the ``channel:read:charity`` scope on Twitch.
+    channel_manage_clips
+        Equivalent to the ``channel:manage:clips`` scope on Twitch.
     channel_edit_commercial
         Equivalent to the ``channel:edit:commercial`` scope on Twitch.
     channel_read_editors
@@ -134,6 +143,8 @@ class Scopes(metaclass=_ScopeMeta):
         Equivalent to the ``channel:read:polls`` scope on Twitch.
     channel_manage_polls
         Equivalent to the ``channel:manage:polls`` scope on Twitch.
+    channel_manage_power_ups
+        Equivalent to the ``channel:manage:power_ups`` scope on Twitch.
     channel_read_predictions
         Equivalent to the ``channel:read:predictions`` scope on Twitch.
     channel_manage_predictions
@@ -160,6 +171,8 @@ class Scopes(metaclass=_ScopeMeta):
         Equivalent to the ``channel:moderate`` scope on Twitch.
     clips_edit
         Equivalent to the ``clips:edit`` scope on Twitch.
+    editor_manage_clips
+        Equivalent to the ``editor:manage:clips`` scope on Twitch.
     moderation_read
         Equivalent to the ``moderation:read`` scope on Twitch.
     moderator_manage_announcements
@@ -256,10 +269,19 @@ class Scopes(metaclass=_ScopeMeta):
         Equivalent to the ``chat:read`` scope on Twitch.
     user_edit_follows
         Equivalent to the ``user:edit:follows`` scope on Twitch.
+
+        .. deprecated:: 3.4.0
+            This scope is no longer listed by Twitch and will be removed in a future version.
     whispers_read
         Equivalent to the ``whispers:read`` scope on Twitch.
+
+        .. deprecated:: 3.4.0
+            This scope is no longer listed by Twitch and will be removed in a future version. Use ``user_read_whispers`` instead.
     whispers_edit
         Equivalent to the ``whispers:edit`` scope on Twitch.
+
+        .. deprecated:: 3.4.0
+            This scope is no longer listed by Twitch and will be removed in a future version. Use ``user_manage_whispers`` instead.
     """
 
     __slots__ = ("_selected",)
@@ -272,6 +294,7 @@ class Scopes(metaclass=_ScopeMeta):
     channel_read_ads = _scope_property()
     channel_manage_broadcast = _scope_property()
     channel_read_charity = _scope_property()
+    channel_manage_clips = _scope_property()
     channel_edit_commercial = _scope_property()
     channel_read_editors = _scope_property()
     channel_manage_extensions = _scope_property()
@@ -282,6 +305,7 @@ class Scopes(metaclass=_ScopeMeta):
     channel_manage_moderators = _scope_property()
     channel_read_polls = _scope_property()
     channel_manage_polls = _scope_property()
+    channel_manage_power_ups = _scope_property()
     channel_read_predictions = _scope_property()
     channel_manage_predictions = _scope_property()
     channel_manage_raids = _scope_property()
@@ -295,6 +319,7 @@ class Scopes(metaclass=_ScopeMeta):
     channel_manage_vips = _scope_property()
     channel_moderate = _scope_property()
     clips_edit = _scope_property()
+    editor_manage_clips = _scope_property()
     moderation_read = _scope_property()
     moderator_manage_announcements = _scope_property()
     moderator_manage_automod = _scope_property()
@@ -342,9 +367,9 @@ class Scopes(metaclass=_ScopeMeta):
     user_write_chat = _scope_property()
     chat_edit = _scope_property()
     chat_read = _scope_property()
-    user_edit_follows = _scope_property()
-    whispers_read = _scope_property()
-    whispers_edit = _scope_property()
+    user_edit_follows = _scope_property(deprecated=True)
+    whispers_read = _scope_property(deprecated=True)
+    whispers_edit = _scope_property(deprecated=True)
 
     def __init__(self, scopes: Iterable[str | _scope_property] | None = None, /, **kwargs: bool) -> None:
         if scopes is None:
@@ -421,8 +446,12 @@ class Scopes(metaclass=_ScopeMeta):
 
     @classmethod
     def all(cls) -> Scopes:
-        """Classmethod which creates this :class:`.Scopes` object with all scopes selected."""
-        return cls([scope for scope in cls.__dict__.values() if isinstance(scope, _scope_property)])
+        """Classmethod which creates this :class:`.Scopes` object with all scopes selected.
+
+        .. versionchanged:: 3.4.0
+            Deprecated scopes are no longer included.
+        """
+        return cls([scope for scope in cls.__dict__.values() if isinstance(scope, _scope_property) and not scope.deprecated])
 
     @classmethod
     def from_url(cls, url: str) -> Scopes:

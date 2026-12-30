@@ -17,7 +17,10 @@ Changelog
         - Added ``TTLCache`` to ``twitchio.utils``. This is a FIFO cache with time based expiry.
         - Added :attr:`~twitchio.Video.duration_seconds` to :class:`~twitchio.Video`, which returns the video's duration in seconds.
         - Added :attr:`~twitchio.UserSubscription.free_trial` to :class:`~twitchio.UserSubscription` and :class:`~twitchio.BroadcasterSubscription`.
+        - Added ``channel_manage_clips``, ``channel_manage_power_ups`` and ``editor_manage_clips`` to :class:`~twitchio.Scopes`.
     - Changes
+        - Deprecated ``user_edit_follows``, ``whispers_read`` and ``whispers_edit`` on :class:`~twitchio.Scopes`, as Twitch no longer lists them. Use ``user_read_whispers`` and ``user_manage_whispers`` for whispers.
+        - :meth:`twitchio.Scopes.all` no longer includes deprecated scopes.
         - Removed the 200 character ``prompt`` limit check in :meth:`~twitchio.PartialUser.create_custom_reward`, :meth:`~twitchio.PartialUser.update_custom_reward` and :meth:`~twitchio.CustomReward.update`, as Twitch no longer enforces it.
         - ``status`` is now optional in :meth:`~twitchio.CustomReward.fetch_redemptions` when ``ids`` is provided.
     - Bug fixes
