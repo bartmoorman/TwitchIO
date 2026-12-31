@@ -297,8 +297,6 @@ class CustomReward:
         ValueError
             title must be a maximum of 45 characters.
         ValueError
-            prompt must be a maximum of 200 characters.
-        ValueError
             Minimum value must be at least 1.
         """
 
@@ -306,8 +304,6 @@ class CustomReward:
             raise ValueError("title must be a maximum of 45 characters.")
         if cost is not None and cost < 1:
             raise ValueError("cost must be at least 1.")
-        if prompt is not None and len(prompt) > 200:
-            raise ValueError("prompt must be a maximum of 200 characters.")
 
         data = await self._http.patch_custom_reward(
             broadcaster_id=self.broadcaster.id,
@@ -331,7 +327,7 @@ class CustomReward:
     def fetch_redemptions(
         self,
         *,
-        status: Literal["CANCELED", "FULFILLED", "UNFULFILLED"],
+        status: Literal["CANCELED", "FULFILLED", "UNFULFILLED"] | None = None,
         ids: list[str] | None = None,
         sort: Literal["OLDEST", "NEWEST"] = "OLDEST",
         first: int = 20,
@@ -347,8 +343,9 @@ class CustomReward:
 
         Parameters
         -----------
-        status: typing.Literal["CANCELED", "FULFILLED", "UNFULFILLED"]
-            The state of the redemption. This can be one of the following: "CANCELED", "FULFILLED", "UNFULFILLED"
+        status: typing.Literal["CANCELED", "FULFILLED", "UNFULFILLED"] | None
+            The state of the redemption. This can be one of the following: "CANCELED", "FULFILLED", "UNFULFILLED".
+            Required if ``ids`` is not provided. This is ignored by Twitch when ``ids`` is provided.
         ids: list[str] | None
             A list of IDs to filter the redemptions by. You may specify up to 50.
         sort: typing.Literal["OLDEST", "NEWEST"]
@@ -365,6 +362,8 @@ class CustomReward:
         ------
         ValueError
             You may only specify up to 50 redemption ids.
+        ValueError
+            You must provide at least a status if not providing any ids.
         """
 
         first = max(1, min(50, first))
@@ -390,6 +389,8 @@ class CustomRewardRedemption:
 
     Attributes
     -----------
+    broadcaster: PartialUser
+        The broadcaster whose channel where the reward was redeemed.
     id: str
         The ID that uniquely identifies this redemption.
     status: typing.Literal["CANCELED", "FULFILLED", "UNFULFILLED"]
@@ -400,9 +401,11 @@ class CustomRewardRedemption:
         This is the reward that the redemption is from.
     user: PartialUser
         The user that made the redemption.
+    user_input: str
+        The user input provided. Empty string if not provided.
     """
 
-    __slots__ = ("_http", "id", "redeemed_at", "reward", "status", "user")
+    __slots__ = ("_http", "broadcaster", "id", "redeemed_at", "reward", "status", "user", "user_input")
 
     def __init__(
         self,
@@ -415,7 +418,11 @@ class CustomRewardRedemption:
         self.redeemed_at: datetime.datetime = parse_timestamp(data["redeemed_at"])
         self.reward: CustomReward = parent_reward
         self._http: HTTPClient = http
-        self.user: PartialUser = PartialUser(data["user_id"], data["user_login"], data["broadcaster_name"], http=self._http)
+        self.user: PartialUser = PartialUser(data["user_id"], data["user_login"], data["user_name"], http=self._http)
+        self.broadcaster: PartialUser = PartialUser(
+            data["broadcaster_id"], data["broadcaster_login"], data["broadcaster_name"], http=self._http
+        )
+        self.user_input: str = data["user_input"]
 
     def __repr__(self) -> str:
         return f"<CustomRewardRedemption id={self.id} status={self.status} redeemed_at={self.redeemed_at}>"
@@ -435,8 +442,8 @@ class CustomRewardRedemption:
         """
         data = await self._http.patch_custom_reward_redemption(
             broadcaster_id=self.reward.broadcaster.id,
-            id=self.reward.broadcaster.id,
-            token_for=self,
+            id=self.id,
+            token_for=self.reward.broadcaster.id,
             reward_id=self.reward.id,
             status="FULFILLED",
         )

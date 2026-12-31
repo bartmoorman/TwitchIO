@@ -69,7 +69,7 @@ class Video:
     type: str
         The type of video.
     duration: str
-        Length of the video.
+        The video's length in hours (h), minutes (m), and seconds (s), with leading zero units left out. For example, 3m21s represents 3 minutes, 21 seconds, and 1h0m5s represents 1 hour, 5 seconds.
     """
 
     __slots__ = (
@@ -107,6 +107,44 @@ class Video:
 
     def __repr__(self) -> str:
         return f"<Video id={self.id} title={self.title} url={self.url}>"
+
+    @property
+    def duration_seconds(self) -> int:
+        """Property that returns the video's duration in seconds.
+
+        Converts `duration` (e.g. ``1h0m5s``) into the total number of seconds (e.g. ``3605``).
+
+        Returns
+        -------
+        int
+            The video's duration in seconds.
+
+        Raises
+        ------
+        ValueError
+            The duration string was not in the expected format.
+        """
+        if not self.duration:
+            raise ValueError(f"Invalid duration: {self.duration!r}.")
+
+        rest = self.duration
+        total = 0
+
+        for unit, multiplier in (("h", 3600), ("m", 60), ("s", 1)):
+            value, found, remainder = rest.partition(unit)
+            if not found:
+                continue
+
+            if not (value.isascii() and value.isdecimal()):
+                raise ValueError(f"Invalid duration: {self.duration!r}.")
+
+            total += int(value) * multiplier
+            rest = remainder
+
+        if rest:
+            raise ValueError(f"Invalid duration: {self.duration!r}.")
+
+        return total
 
     async def delete(self, token_for: str) -> None:
         """Deletes the video. For bulk deletion see :meth:`~twitchio.Client.delete_videos`

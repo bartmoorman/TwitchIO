@@ -373,7 +373,7 @@ class HTTPAsyncIterator(Generic[T]):
         self._http = http
         self._route = route
 
-        self._cursor: str | None | bool = None
+        self._cursor: str | bool | None = None
         self._first: int = int(route.params.get("first", 20))  # 20 is twitch default
         self._max_results: int | None = max_results
 
@@ -642,7 +642,7 @@ class HTTPClient:
         first: int = 20,
         max_results: int | None = None,
     ) -> HTTPAsyncIterator[ExtensionAnalytics]:
-        params = {"type": type, "First": first}
+        params = {"type": type, "first": first}
 
         if extension_id:
             params["extension_id"] = extension_id
@@ -671,7 +671,7 @@ class HTTPClient:
         first: int = 20,
         max_results: int | None = None,
     ) -> HTTPAsyncIterator[GameAnalytics]:
-        params = {"type": type, "First": first}
+        params = {"type": type, "first": first}
 
         if game_id:
             params["game_id"] = game_id
@@ -1043,7 +1043,7 @@ class HTTPClient:
             "broadcaster_id": broadcaster_id,
             "reward_id": reward_id,
             "sort": sort,
-            "First": first,
+            "first": first,
         }
         if ids is None and status is None:
             raise ValueError("You must provide at least a status if not providing any ids.")
@@ -1328,9 +1328,9 @@ class HTTPClient:
         moderator_id: str | int | PartialUser,
         token_for: str | PartialUser | None,
     ) -> PinnedChatMessageResponse:
-        data = {"broadcaster_id": broadcaster_id, "moderator_id": moderator_id}
+        params = {"broadcaster_id": broadcaster_id, "moderator_id": moderator_id}
 
-        route: Route = Route("GET", "chat/pins", json=data, token_for=token_for)
+        route: Route = Route("GET", "chat/pins", params=params, token_for=token_for)
         return await self.request_json(route)
 
     @handle_user_ids()
@@ -1342,12 +1342,12 @@ class HTTPClient:
         token_for: str | PartialUser | None,
         duration: int | None = None,
     ) -> None:
-        data = {"broadcaster_id": broadcaster_id, "moderator_id": moderator_id, "message_id": message_id}
+        params = {"broadcaster_id": broadcaster_id, "moderator_id": moderator_id, "message_id": message_id}
 
         if duration is not None:
-            data["duration"] = duration
+            params["duration_seconds"] = duration
 
-        route: Route = Route("PUT", "chat/pins", json=data, token_for=token_for)
+        route: Route = Route("PUT", "chat/pins", params=params, token_for=token_for)
         return await self.request_json(route)
 
     @handle_user_ids()
@@ -1359,12 +1359,12 @@ class HTTPClient:
         token_for: str | PartialUser | None,
         duration: int | None = None,
     ) -> None:
-        data = {"broadcaster_id": broadcaster_id, "moderator_id": moderator_id, "message_id": message_id}
+        params = {"broadcaster_id": broadcaster_id, "moderator_id": moderator_id, "message_id": message_id}
 
         if duration is not None:
-            data["duration"] = duration
+            params["duration_seconds"] = duration
 
-        route: Route = Route("PATCH", "chat/pins", json=data, token_for=token_for)
+        route: Route = Route("PATCH", "chat/pins", params=params, token_for=token_for)
         return await self.request_json(route)
 
     @handle_user_ids()
@@ -1375,9 +1375,9 @@ class HTTPClient:
         message_id: str,
         token_for: str | PartialUser | None,
     ) -> None:
-        data = {"broadcaster_id": broadcaster_id, "moderator_id": moderator_id, "message_id": message_id}
+        params = {"broadcaster_id": broadcaster_id, "moderator_id": moderator_id, "message_id": message_id}
 
-        route: Route = Route("DELETE", "chat/pins", json=data, token_for=token_for)
+        route: Route = Route("DELETE", "chat/pins", params=params, token_for=token_for)
         return await self.request_json(route)
 
     ### Clips ###
